@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>太陽城の配置 - Sunfire Castle Planner</title>
+  <style>
+    /* 基本リセット＆変数 */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 共通ボタン */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-blue {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-blue:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .flex-1 {
+      flex: 1;
+    }
+
+    /* 上部ヘッダー */
+    .app-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      z-index: 40;
+      flex-shrink: 0;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    .app-subtitle {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .badge-admin {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge-user {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counters {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 5px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .counter-item strong {
+      color: #0f172a;
+      font-size: 12px;
+    }
+
+    .size-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .size-select-wrap select {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* マップ表示エリア（高さを確実に確保） */
+    .map-viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 480px;
+      width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at center, #f8fafc 0%, #e2e8f0 100%);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .map-viewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    .map-camera {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+      padding: 260px;
+      display: inline-block;
+    }
+
+    /* 2Dフラット・ひし形ボード */
+    .flat-board {
+      display: grid;
+      gap: 2px;
+      padding: 10px;
+      background: #cbd5e1;
+      border: 3px solid #64748b;
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+      transform: rotate(45deg);
+      transform-origin: center center;
+    }
+
+    /* 各マス（正方形 68px x 68px） */
+    .tile {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: filter 0.1s;
+    }
+
+    .tile:hover {
+      filter: brightness(0.95);
+      z-index: 10;
+    }
+
+    .tile.selected-tile {
+      box-shadow: 0 0 0 3px #0f172a;
+      z-index: 20;
+    }
+
+    .tile.multi-selected-tile {
+      box-shadow: 0 0 0 3px #2563eb, inset 0 0 0 999px rgba(59, 130, 246, 0.24);
+      z-index: 25;
+    }
+
+    .tile.is-redzone {
+      border: 2px solid #dc2626 !important;
+      background-image: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 25%, transparent 25%, transparent 50%, rgba(239, 68, 68, 0.12) 50%, rgba(239, 68, 68, 0.12) 75%, transparent 75%, transparent);
+      background-size: 12px 12px;
+    }
+
+    .tile.is-castle {
+      background-color: #fef3c7;
+      border-color: #d97706;
+    }
+
+    .tile.is-turret {
+      background-color: #e0f2fe;
+      border-color: #0284c7;
+    }
+
+    .tile.is-mountain {
+      background-color: #94a3b8;
+      border-color: #475569;
+    }
+
+    /* マス内側（-45度逆回転して文字・アイコンを水平に保つ3段Flexbox） */
+    .tile-inner {
+      width: 58px;
+      height: 58px;
+      transform: rotate(-45deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 1px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .tile-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 12px;
+      line-height: 1;
+      overflow: hidden;
+    }
+
+    .tile-coord {
+      font-size: 7.5px;
+      font-weight: 700;
+      color: #334155;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 1px 3px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .tile-marker {
+      font-size: 9px;
+      font-weight: 900;
+      color: #b91c1c;
+      flex-shrink: 0;
+    }
+
+    .tile-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .tile-bottom {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 13px;
+    }
+
+    .tile-name {
+      max-width: 100%;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 1px 4px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    /* CSS製の砲台（大砲）シルエットアイコン */
+    .turret-css-icon {
+      position: relative;
+      display: inline-block;
+      width: 22px;
+      height: 18px;
+      color: #0f172a;
+    }
+
+    .turret-css-icon::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 2px;
+      width: 16px;
+      height: 6px;
+      background: currentColor;
+      border-radius: 2px 3px 3px 2px;
+      transform: rotate(-28deg);
+      transform-origin: 4px 3px;
+    }
+
+    .turret-css-icon::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      bottom: 1px;
+      width: 12px;
+      height: 8px;
+      background: currentColor;
+      border-radius: 4px 4px 2px 2px;
+      box-shadow: 1px 2px 0 -1px rgba(255, 255, 255, 0.45) inset;
+    }
+
+    /* ツールバー選択時は砲台アイコンを白に反転 */
+    .tool-btn.active .turret-css-icon {
+      color: #ffffff;
+    }
+
+    /* チェックボックス風アイコン */
+    .checkbox-css-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* マップ内フローティングUI */
+    .zoom-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+    }
+
+    .zoom-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .zoom-label {
+      min-width: 44px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .user-hint {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: rgba(254, 243, 199, 0.96);
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .user-multi-toggle {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 32;
+    }
+
+    .user-multi-toggle .btn.active-multi {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .bottom-left-float {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 30;
+    }
+
+    .multi-select-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      border-radius: 9999px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+      white-space: nowrap;
+    }
+
+    .multi-count-badge {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* 下部ツールバー＆16色パレット */
+    .admin-dock {
+      background: #ffffff;
+      border-top: 1px solid #cbd5e1;
+      padding: 8px 12px 10px;
+      z-index: 40;
+      flex-shrink: 0;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .dock-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.12s;
+    }
+
+    .tool-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .tool-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .palette-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .palette-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      margin-right: 4px;
+    }
+
+    .color-palette {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid #cbd5e1;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .color-swatch.active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #ffffff inset, 0 0 0 2px #0f172a;
+      transform: scale(1.08);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #22c55e;
+    }
+
+    .dot.off {
+      background: #94a3b8;
+    }
+
+    /* モーダル */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal-card.small {
+      max-width: 360px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .close-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .admin-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .admin-box-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field input[type="password"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    /* トースト通知 */
+    #toast {
+      position: fixed;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 合言葉ロック画面 */
+    .passcode-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+
+    .passcode-card {
+      background: #ffffff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 340px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .passcode-error {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 18px;
+      margin: 6px 0 10px;
+    }
+
+    @media (max-width: 640px) {
+      .app-header {
+        padding: 8px 10px;
+      }
+      .app-title {
+        font-size: 15px;
+      }
+      .user-hint {
+        top: 52px;
+        font-size: 10px;
+        padding: 4px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 上部ヘッダー -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="title-group">
+        <div class="title-row">
+          <h1 class="app-title">太陽城の配置 - Sunfire Castle Planner</h1>
+        </div>
+        <div class="app-subtitle">
+          全員が自由に編集できます（地形・座標・色・名前・マーカー・メモ）
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="counters">
+          <span class="counter-item">都市 <strong id="count-city">0</strong></span>
+          <span class="counter-item">砲台 <strong id="count-turret">0</strong></span>
+          <span class="counter-item">旗 <strong id="count-flag">0</strong></span>
+          <span class="counter-item">箱主 <strong id="count-leader">0</strong></span>
+        </div>
+
+        <label id="size-control-group" class="size-select-wrap" for="grid-size-select">
+          <span>サイズ</span>
+          <select id="grid-size-select">
+            <option value="20">20×20</option>
+            <option value="24" selected>24×24</option>
+            <option value="28">28×28</option>
+          </select>
+        </label>
+
+        <button id="btn-toggle-coords" class="btn" type="button">
+          <span id="coord-toggle-dot" class="dot"></span>
+          <span>座標表示</span>
+        </button>
+
+        <button id="btn-save-browser" class="btn" type="button">💾 保存</button>
+        <button id="btn-open-export" class="btn" type="button">🖼️ 画像出力</button>
+        <button id="btn-share" class="btn btn-blue" type="button">
+          <span>共有URLコピー</span>
+        </button>
+        <button id="btn-clear" class="btn btn-danger" type="button">リセット</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央マップ表示エリア -->
+  <main id="map-viewport" class="map-viewport">
+    <div class="zoom-controls">
+      <button id="btn-zoom-out" class="zoom-btn" type="button" title="縮小">－</button>
+      <span id="zoom-label" class="zoom-label">55%</span>
+      <button id="btn-zoom-in" class="zoom-btn" type="button" title="拡大">＋</button>
+      <button id="btn-zoom-reset" class="zoom-btn" type="button" title="中央に戻す" style="font-size:12px;">◎</button>
+    </div>
+
+    <div id="btn-bulk-coord-wrap" class="bottom-left-float">
+      <button id="btn-open-bulk-coord" class="btn btn-dark" type="button">
+        🧭 全マスの座標を一括計算
+      </button>
+    </div>
+
+    <div id="multi-select-bar" class="multi-select-bar hidden">
+      <span><span id="multi-select-count" class="multi-count-badge">0</span> マス選択中</span>
+      <button id="btn-multi-edit" class="btn btn-blue" type="button">一括編集</button>
+      <button id="btn-multi-clear" class="btn" type="button">選択解除</button>
+    </div>
+
+    <div id="map-camera" class="map-camera">
+      <div id="flat-board" class="flat-board"></div>
+    </div>
+  </main>
+
+  <!-- 下部ツールバー＆32色パレット -->
+  <footer id="admin-dock" class="admin-dock">
+    <div class="dock-inner">
+      <div class="tool-row">
+        <button data-tool="select" class="tool-btn active" type="button">👆 えらぶ</button>
+        <button data-tool="multi" class="tool-btn" type="button">
+          <span class="checkbox-css-icon">✓</span>
+          <span>複数選択</span>
+        </button>
+        <button data-tool="city" class="tool-btn" type="button">🏠 都市</button>
+        <button data-tool="leader" class="tool-btn" type="button">👑 箱主</button>
+        <button data-tool="turret" class="tool-btn" type="button">
+          <span class="turret-css-icon"></span>
+          <span>砲台</span>
+        </button>
+        <button data-tool="castle" class="tool-btn" type="button">🏰 王城</button>
+        <button data-tool="flag" class="tool-btn" type="button">🚩 旗</button>
+        <button data-tool="redzone" class="tool-btn" type="button">🟥 レッドゾーン</button>
+        <button data-tool="mountain" class="tool-btn" type="button">⛰️ 山岳</button>
+        <button data-tool="paint" class="tool-btn" type="button">🎨 カラー塗り</button>
+        <button data-tool="erase" class="tool-btn" type="button">🧹 消しゴム</button>
+      </div>
+
+      <div class="palette-row">
+        <span class="palette-label">32色パレット:</span>
+        <div id="color-palette" class="color-palette"></div>
+        <span id="selected-color-name" class="palette-label" style="margin-left:6px;color:#0f172a;">選択: クリーム黄</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 単一マス編集モーダル -->
+  <div id="cell-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title" class="modal-title">マス編集</h2>
+          <p id="modal-sub" class="modal-sub">位置情報</p>
+        </div>
+        <button id="modal-close" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div id="modal-admin-section" class="admin-box">
+        <div class="admin-box-title">⚙️ マス設定</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="modal-type">マスの種類</label>
+            <select id="modal-type">
+              <option value="empty">通常マス（空き地）</option>
+              <option value="city">🏠 都市</option>
+              <option value="leader">👑 箱主</option>
+              <option value="turret">砲台</option>
+              <option value="flag">🚩 旗</option>
+              <option value="castle">🏰 王城（太陽城）</option>
+              <option value="mountain">⛰️ 山岳</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modal-color">背景色（32色）</label>
+            <select id="modal-color"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="modal-coord">表示座標</label>
+          <input id="modal-coord" type="text" maxlength="20" placeholder="例: 600,600">
+        </div>
+        <label class="checkbox-row">
+          <input id="modal-redzone" type="checkbox">
+          <span>レッドゾーン（シールド不可枠）</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="modal-marker">マーカー</label>
+        <select id="modal-marker">
+          <option value="">なし</option>
+          <option value="★">★</option>
+          <option value="●">●</option>
+          <option value="▲">▲</option>
+          <option value="■">■</option>
+          <option value="◆">◆</option>
+          <option value="⚔️">⚔️</option>
+          <option value="🚩">🚩</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="modal-name">プレイヤー名</label>
+        <input id="modal-name" type="text" maxlength="16" placeholder="例: ゴンゴン">
+      </div>
+
+      <div class="field">
+        <label for="modal-memo">メモ</label>
+        <textarea id="modal-memo" rows="2" maxlength="100" placeholder="行軍秒数や役割など"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-clear-user" class="btn" type="button">名前等クリア</button>
+        <button id="modal-save" class="btn btn-dark flex-1" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 画像出力・その他出力メニューモーダル -->
+  <div id="export-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">🖼️ 画像出力・外部出力</h2>
+          <p class="modal-sub">マップ全体をPNG / JPG画像として保存できます</p>
+        </div>
+        <button id="export-close" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div class="admin-box">
+        <div class="admin-box-title">マップ画像で保存</div>
+        <div class="grid-2">
+          <button id="btn-export-png" class="btn btn-dark" type="button">🖼️ PNGで保存</button>
+          <button id="btn-export-jpg" class="btn btn-blue" type="button">🖼️ JPGで保存</button>
+        </div>
+      </div>
+
+      <div class="admin-box" style="margin-bottom:0;">
+        <div class="admin-box-title">バックアップ・テキスト出力</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-export-json" class="btn" type="button">⬇️ JSONファイル保存（バックアップ）</button>
+          <button id="btn-import-json-trigger" class="btn" type="button">⬆️ JSONファイル読込（復元）</button>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+          <button id="btn-export-csv" class="btn" type="button">📊 CSV出力（Excel用・UTF-8 BOM付）</button>
+          <button id="btn-export-text" class="btn" type="button">📝 テキスト一覧出力（チャット用）</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="export-ok" class="btn flex-1" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 複数マス一括編集モーダル -->
+  <div id="bulk-edit-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">複数マス一括編集</h2>
+          <p id="bulk-edit-sub" class="modal-sub">0 マスを選択中</p>
+        </div>
+        <button id="bulk-edit-close" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div id="bulk-edit-admin-section" class="admin-box">
+        <div class="admin-box-title">⚙️ マス設定</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bulk-edit-type">マスの種類</label>
+            <select id="bulk-edit-type">
+              <option value="__keep__">変更しない</option>
+              <option value="empty">通常マス（空き地）</option>
+              <option value="city">🏠 都市</option>
+              <option value="leader">👑 箱主</option>
+              <option value="turret">砲台</option>
+              <option value="flag">🚩 旗</option>
+              <option value="castle">🏰 王城（太陽城）</option>
+              <option value="mountain">⛰️ 山岳</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bulk-edit-redzone">レッドゾーン枠</label>
+            <select id="bulk-edit-redzone">
+              <option value="__keep__">変更しない</option>
+              <option value="on">レッドゾーン ON</option>
+              <option value="off">レッドゾーン OFF</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="bulk-edit-color">背景色（32色）</label>
+          <select id="bulk-edit-color"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="bulk-edit-marker">マーカー</label>
+        <select id="bulk-edit-marker">
+          <option value="__keep__">変更しない</option>
+          <option value="">クリア（なし）</option>
+          <option value="★">★</option>
+          <option value="●">●</option>
+          <option value="▲">▲</option>
+          <option value="■">■</option>
+          <option value="◆">◆</option>
+          <option value="⚔️">⚔️</option>
+          <option value="🚩">🚩</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <label for="bulk-edit-name" style="margin-bottom:0;">プレイヤー名</label>
+          <label class="checkbox-row" style="font-size:11px;color:#64748b;">
+            <input id="bulk-edit-name-clear" type="checkbox">
+            <span>空にして消去</span>
+          </label>
+        </div>
+        <input id="bulk-edit-name" type="text" maxlength="16" placeholder="空欄なら変更しません">
+      </div>
+
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <label for="bulk-edit-memo" style="margin-bottom:0;">メモ</label>
+          <label class="checkbox-row" style="font-size:11px;color:#64748b;">
+            <input id="bulk-edit-memo-clear" type="checkbox">
+            <span>空にして消去</span>
+          </label>
+        </div>
+        <textarea id="bulk-edit-memo" rows="2" maxlength="100" placeholder="空欄なら変更しません"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button id="bulk-edit-cancel" class="btn" type="button">キャンセル</button>
+        <button id="bulk-edit-apply" class="btn btn-dark flex-1" type="button">選択マスに一括適用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一括座標計算モーダル -->
+  <div id="bulk-coord-modal" class="modal-overlay">
+    <div class="modal-card small">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">🧭 全マスの座標を一括計算</h2>
+          <p class="modal-sub">CAD図面ルール（北600,600／西599,600／南599,599／東600,599基準）</p>
+        </div>
+        <button id="bulk-coord-close" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="bulk-base-x">北基準 X</label>
+          <input id="bulk-base-x" type="number" value="600">
+        </div>
+        <div class="field">
+          <label for="bulk-base-y">北基準 Y</label>
+          <input id="bulk-base-y" type="number" value="600">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="bulk-step">1マスあたりの増分</label>
+        <input id="bulk-step" type="number" value="2">
+      </div>
+
+      <div class="modal-footer">
+        <button id="bulk-coord-cancel" class="btn" type="button">キャンセル</button>
+        <button id="bulk-coord-apply" class="btn btn-dark flex-1" type="button">全マス再計算</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 共有URL手動コピーモーダル -->
+  <div id="share-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">共有URL</h2>
+          <p class="modal-sub">下のURLをコピーしてメンバーに共有してください</p>
+        </div>
+        <button id="share-close" class="close-btn" type="button">✕</button>
+      </div>
+      <div class="field">
+        <textarea id="share-url-textarea" rows="4" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="share-select-all" class="btn flex-1" type="button">全選択してコピー</button>
+        <button id="share-ok" class="btn btn-dark" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存 / 出力メニューモーダル -->
+  <div id="save-export-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">💾 保存 / 出力</h2>
+          <p class="modal-sub">バックアップ保存・Excel用CSV・テキスト一覧出力</p>
+        </div>
+        <button id="save-export-close" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div class="admin-box">
+        <div class="admin-box-title">保存・バックアップ</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-manual-save" class="btn btn-dark" type="button">📌 ブラウザに今すぐ保存</button>
+          <button id="btn-export-json" class="btn" type="button">⬇️ JSONファイル保存（バックアップ）</button>
+          <button id="btn-import-json-trigger" class="btn" type="button">⬆️ JSONファイル読込（復元）</button>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+
+      <div class="admin-box" style="margin-bottom:0;">
+        <div class="admin-box-title">外部出力・共有用</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-export-csv" class="btn" type="button">📊 CSV出力（Excel用・UTF-8 BOM付）</button>
+          <button id="btn-export-text" class="btn btn-blue" type="button">📝 テキスト一覧出力（チャット用）</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="save-export-ok" class="btn flex-1" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- テキスト一覧出力モーダル -->
+  <div id="text-export-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">📝 テキスト一覧出力</h2>
+          <p class="modal-sub">Discordやゲーム内チャットに貼り付けて使えます</p>
+        </div>
+        <button id="text-export-close" class="close-btn" type="button">✕</button>
+      </div>
+      <div class="field">
+        <textarea id="text-export-textarea" rows="10" readonly style="font-family:monospace;font-size:12px;line-height:1.5;"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="text-export-copy" class="btn btn-blue flex-1" type="button">📋 コピーする</button>
+        <button id="text-export-ok" class="btn btn-dark" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リセット確認モーダル -->
+  <div id="clear-modal" class="modal-overlay">
+    <div class="modal-card small">
+      <h2 class="modal-title" style="margin-bottom:6px;">🗑️ マップをリセット</h2>
+      <p style="font-size:12px;color:#64748b;margin:0 0 14px;">
+        現在の編集内容を消去し、太陽城と4砲台の初期状態に戻します。
+      </p>
+      <div class="modal-footer">
+        <button id="clear-cancel" class="btn flex-1" type="button">キャンセル</button>
+        <button id="clear-confirm" class="btn btn-danger flex-1" type="button">リセット</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- 合言葉ロック画面 -->
+  <div id="passcode-overlay" class="passcode-overlay hidden">
+    <div class="passcode-card">
+      <div style="font-size:32px;margin-bottom:6px;">🏰</div>
+      <h2 class="modal-title" style="margin-bottom:4px;">太陽城の配置</h2>
+      <p class="modal-sub" style="margin-bottom:14px;">3034鯖に在籍している方のみの使用とします。</p>
+      <div class="field" style="margin-bottom:4px;">
+        <input id="passcode-input" type="password" inputmode="numeric" maxlength="12" placeholder="合言葉" style="text-align:center;font-size:18px;letter-spacing:0.2em;font-weight:800;">
+      </div>
+      <div id="passcode-error" class="passcode-error"></div>
+      <button id="passcode-submit" class="btn btn-dark" type="button" style="width:100%;padding:10px;">入る</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'sunfire_planner_v10';
+      var PASSCODE = '4989';
+      var PASSCODE_KEY = 'sunfire_planner_unlocked_v1';
+
+      var PALETTE_16 = [
+        { id: 'white', name: '白/標準', hex: '#ffffff' },
+        { id: 'slate', name: 'スレート灰', hex: '#e2e8f0' },
+        { id: 'red', name: 'レッド', hex: '#fecaca' },
+        { id: 'orange', name: 'オレンジ', hex: '#fed7aa' },
+        { id: 'amber', name: 'アンバー', hex: '#fde68a' },
+        { id: 'yellow', name: 'クリーム黄', hex: '#fef08a' },
+        { id: 'lime', name: 'ライム', hex: '#d9f99d' },
+        { id: 'green', name: 'グリーン', hex: '#bbf7d0' },
+        { id: 'emerald', name: 'エメラルド', hex: '#a7f3d0' },
+        { id: 'teal', name: 'ティール', hex: '#99f6e4' },
+        { id: 'cyan', name: 'シアン', hex: '#a5f3fc' },
+        { id: 'sky', name: 'スカイブルー', hex: '#bae6fd' },
+        { id: 'blue', name: 'ブルー', hex: '#bfdbfe' },
+        { id: 'purple', name: 'パープル', hex: '#ddd6fe' },
+        { id: 'pink', name: 'ピンク', hex: '#fbcfe8' },
+        { id: 'rose', name: 'ローズ', hex: '#fecdd3' },
+        /* 追加：濃いめ16色（計32色） */
+        { id: 'gray_d', name: '濃グレー', hex: '#94a3b8' },
+        { id: 'slate_d', name: 'ダークスレート', hex: '#475569' },
+        { id: 'red_d', name: '濃レッド', hex: '#ef4444' },
+        { id: 'orange_d', name: '濃オレンジ', hex: '#f97316' },
+        { id: 'amber_d', name: '濃アンバー', hex: '#f59e0b' },
+        { id: 'yellow_d', name: '濃イエロー', hex: '#eab308' },
+        { id: 'lime_d', name: '濃ライム', hex: '#84cc16' },
+        { id: 'green_d', name: '濃グリーン', hex: '#22c55e' },
+        { id: 'emerald_d', name: '濃エメラルド', hex: '#10b981' },
+        { id: 'teal_d', name: '濃ティール', hex: '#14b8a6' },
+        { id: 'cyan_d', name: '濃シアン', hex: '#06b6d4' },
+        { id: 'sky_d', name: '濃スカイ', hex: '#0ea5e9' },
+        { id: 'blue_d', name: '濃ブルー', hex: '#3b82f6' },
+        { id: 'purple_d', name: '濃パープル', hex: '#8b5cf6' },
+        { id: 'pink_d', name: '濃ピンク', hex: '#ec4899' },
+        { id: 'rose_d', name: '濃ローズ', hex: '#f43f5e' }
+      ];
+
+      var COLOR_MAP = {};
+      PALETTE_16.forEach(function (c) {
+        COLOR_MAP[c.id] = c.hex;
+      });
+
+      var TYPE_ICONS = {
+        empty: '',
+        city: '🏠',
+        leader: '👑',
+        turret: '<span class="turret-css-icon" aria-label="砲台"></span>',
+        castle: '🏰',
+        flag: '🚩',
+        mountain: '⛰️'
+      };
+
+      var state = {
+        gridSize: 24,
+        showCoords: true,
+        currentTool: 'select',
+        selectedColor: 'yellow',
+        selectedKey: null,
+        multiSelectKeys: {},
+        cells: {}
+      };
+
+      var cam = {
+        x: 0,
+        y: 0,
+        scale: 0.55,
+        isDragging: false,
+        moved: false,
+        startX: 0,
+        startY: 0,
+        originX: 0,
+        originY: 0
+      };
+
+      var el = {};
+      var toastTimer = null;
+
+      function cacheElements() {
+        el.countCity = document.getElementById('count-city');
+        el.countTurret = document.getElementById('count-turret');
+        el.countFlag = document.getElementById('count-flag');
+        el.countLeader = document.getElementById('count-leader');
+        el.gridSizeSelect = document.getElementById('grid-size-select');
+        el.btnToggleCoords = document.getElementById('btn-toggle-coords');
+        el.coordToggleDot = document.getElementById('coord-toggle-dot');
+        el.btnShare = document.getElementById('btn-share');
+        el.btnClear = document.getElementById('btn-clear');
+
+        el.mapViewport = document.getElementById('map-viewport');
+        el.mapCamera = document.getElementById('map-camera');
+        el.flatBoard = document.getElementById('flat-board');
+        el.zoomLabel = document.getElementById('zoom-label');
+        el.btnZoomIn = document.getElementById('btn-zoom-in');
+        el.btnZoomOut = document.getElementById('btn-zoom-out');
+        el.btnZoomReset = document.getElementById('btn-zoom-reset');
+
+        el.btnOpenBulkCoord = document.getElementById('btn-open-bulk-coord');
+
+        el.multiSelectBar = document.getElementById('multi-select-bar');
+        el.multiSelectCount = document.getElementById('multi-select-count');
+        el.btnMultiEdit = document.getElementById('btn-multi-edit');
+        el.btnMultiClear = document.getElementById('btn-multi-clear');
+
+        el.adminDock = document.getElementById('admin-dock');
+        el.colorPalette = document.getElementById('color-palette');
+        el.selectedColorName = document.getElementById('selected-color-name');
+
+        el.cellModal = document.getElementById('cell-modal');
+        el.modalTitle = document.getElementById('modal-title');
+        el.modalSub = document.getElementById('modal-sub');
+        el.modalAdminSection = document.getElementById('modal-admin-section');
+        el.modalType = document.getElementById('modal-type');
+        el.modalColor = document.getElementById('modal-color');
+        el.modalCoord = document.getElementById('modal-coord');
+        el.modalRedzone = document.getElementById('modal-redzone');
+        el.modalMarker = document.getElementById('modal-marker');
+        el.modalName = document.getElementById('modal-name');
+        el.modalMemo = document.getElementById('modal-memo');
+
+        el.bulkEditModal = document.getElementById('bulk-edit-modal');
+        el.bulkEditSub = document.getElementById('bulk-edit-sub');
+        el.bulkEditAdminSection = document.getElementById('bulk-edit-admin-section');
+        el.bulkEditType = document.getElementById('bulk-edit-type');
+        el.bulkEditRedzone = document.getElementById('bulk-edit-redzone');
+        el.bulkEditColor = document.getElementById('bulk-edit-color');
+        el.bulkEditMarker = document.getElementById('bulk-edit-marker');
+        el.bulkEditName = document.getElementById('bulk-edit-name');
+        el.bulkEditNameClear = document.getElementById('bulk-edit-name-clear');
+        el.bulkEditMemo = document.getElementById('bulk-edit-memo');
+        el.bulkEditMemoClear = document.getElementById('bulk-edit-memo-clear');
+
+        el.bulkCoordModal = document.getElementById('bulk-coord-modal');
+        el.bulkBaseX = document.getElementById('bulk-base-x');
+        el.bulkBaseY = document.getElementById('bulk-base-y');
+        el.bulkStep = document.getElementById('bulk-step');
+
+        el.shareModal = document.getElementById('share-modal');
+        el.shareUrlTextarea = document.getElementById('share-url-textarea');
+        el.btnSaveBrowser = document.getElementById('btn-save-browser');
+        el.btnOpenExport = document.getElementById('btn-open-export');
+        el.exportModal = document.getElementById('export-modal');
+        el.btnExportPng = document.getElementById('btn-export-png');
+        el.btnExportJpg = document.getElementById('btn-export-jpg');
+        el.btnExportJson = document.getElementById('btn-export-json');
+        el.btnImportJsonTrigger = document.getElementById('btn-import-json-trigger');
+        el.inputImportJson = document.getElementById('input-import-json');
+        el.btnExportCsv = document.getElementById('btn-export-csv');
+        el.btnExportText = document.getElementById('btn-export-text');
+        el.textExportModal = document.getElementById('text-export-modal');
+        el.textExportTextarea = document.getElementById('text-export-textarea');
+        el.clearModal = document.getElementById('clear-modal');
+        el.toast = document.getElementById('toast');
+      }
+
+      function showToast(msg) {
+        if (!el.toast) return;
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      /* セル取得・更新ヘルパー */
+      function getCell(key) {
+        if (!state.cells[key]) {
+          state.cells[key] = {
+            type: 'empty',
+            color: 'white',
+            redZone: false,
+            coord: '',
+            marker: '',
+            name: '',
+            memo: ''
+          };
+        }
+        return state.cells[key];
+      }
+
+      function setCell(key, patch) {
+        var cell = getCell(key);
+        Object.keys(patch).forEach(function (k) {
+          cell[k] = patch[k];
+        });
+      }
+
+      /* CAD図面準拠の座標計算（北600,600／西599,600／南599,599／東600,599基準） */
+      function calcCadCoord(r, c, size, baseX, baseY, step) {
+        var c1 = Math.floor(size / 2) - 1;
+        var c2 = c1 + 1;
+        var bx = isNaN(baseX) ? 600 : baseX;
+        var by = isNaN(baseY) ? 600 : baseY;
+        var st = isNaN(step) ? 2 : step;
+
+        if (r === c1 && c === c1) return bx + ',' + by;
+        if (r === c2 && c === c1) return (bx - 1) + ',' + by;
+        if (r === c2 && c === c2) return (bx - 1) + ',' + (by - 1);
+        if (r === c1 && c === c2) return bx + ',' + (by - 1);
+
+        var x = r <= c1 ? bx + (c1 - r) * st : (bx - 2) - (r - c2) * st;
+        var y = c <= c1 ? by + (c1 - c) * st : (by - 2) - (c - c2) * st;
+        return x + ',' + y;
+      }
+
+      /* CSV(sunfire-map-20261224.csv)準拠のデフォルト初期マップ生成 */
+      function buildInitialCells(size) {
+        var cells = {};
+        var c1 = Math.floor(size / 2) - 1;
+        var c2 = c1 + 1;
+
+        for (var r = 0; r < size; r++) {
+          for (var c = 0; c < size; c++) {
+            var key = r + ',' + c;
+            var coordStr = calcCadCoord(r, c, size, 600, 600, 2);
+            var cell = {
+              type: 'empty',
+              color: 'white',
+              redZone: false,
+              coord: coordStr,
+              marker: '',
+              name: '',
+              memo: ''
+            };
+
+            if (size === 24) {
+              if ((r === 11 || r === 12) && (c === 11 || c === 12)) {
+                cell.type = 'castle';
+                cell.color = 'amber';
+                cell.redZone = false;
+                cell.coord = '';
+                if (r === 12 && c === 12) {
+                  cell.name = '太陽城';
+                }
+              }
+              else if (r >= 10 && r <= 13 && c >= 10 && c <= 13) {
+                cell.type = 'empty';
+                cell.color = 'amber';
+                cell.redZone = false;
+                cell.coord = '';
+              }
+              else if (r === 9 && c === 9) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.redZone = false;
+                cell.coord = '604,604';
+                cell.name = '北砲台';
+              } else if (r === 9 && c === 14) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.redZone = false;
+                cell.coord = '604,594';
+                cell.name = '東砲台';
+              } else if (r === 14 && c === 9) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.redZone = false;
+                cell.coord = '594,604';
+                cell.name = '西砲台';
+              } else if (r === 14 && c === 14) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.redZone = false;
+                cell.coord = '594,594';
+                cell.name = '南砲台';
+              }
+              else if (
+                ((r === 9 || r === 14) && c >= 10 && c <= 13) ||
+                ((c === 9 || c === 14) && r >= 10 && r <= 13)
+              ) {
+                cell.type = 'empty';
+                cell.color = 'slate';
+                cell.redZone = false;
+                cell.coord = '';
+              }
+              else if (r >= 5 && r <= 18 && c >= 5 && c <= 18) {
+                cell.type = 'empty';
+                cell.color = 'white';
+                cell.redZone = true;
+                cell.coord = coordStr;
+              }
+            } else {
+              if ((r === c1 || r === c2) && (c === c1 || c === c2)) {
+                cell.type = 'castle';
+                cell.color = 'amber';
+                cell.coord = '';
+                if (r === c2 && c === c2) cell.name = '太陽城';
+              } else if (r === c1 - 2 && c === c1 - 2) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.name = '北砲台';
+              } else if (r === c2 + 2 && c === c1 - 2) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.name = '西砲台';
+              } else if (r === c2 + 2 && c === c2 + 2) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.name = '南砲台';
+              } else if (r === c1 - 2 && c === c2 + 2) {
+                cell.type = 'turret';
+                cell.color = 'sky';
+                cell.name = '東砲台';
+              }
+            }
+
+            cells[key] = cell;
+          }
+        }
+        return cells;
+      }
+
+      /* localStorage 安全読込・保存 */
+      function saveState() {
+        try {
+          var payload = {
+            gridSize: state.gridSize,
+            showCoords: state.showCoords,
+            cells: state.cells
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // 保存制限環境でも動作継続
+        }
+      }
+
+      function loadState() {
+        try {
+          var hash = window.location.hash || '';
+          if (hash.indexOf('data=') !== -1) {
+            var mData = hash.match(/data=([^&]+)/);
+            if (mData && mData[1]) {
+              var decoded = decodeURIComponent(escape(atob(decodeURIComponent(mData[1]))));
+              var parsed = JSON.parse(decoded);
+              if (parsed && parsed.gridSize && parsed.cells && typeof parsed.cells === 'object') {
+                state.gridSize = Number(parsed.gridSize) || 24;
+                state.cells = parsed.cells;
+                state.showCoords = parsed.showCoords !== false;
+                return;
+              }
+            }
+          }
+        } catch (err) {
+          // 破損したURLデータは無視
+        }
+
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.gridSize && data.cells && typeof data.cells === 'object') {
+              var sz = Number(data.gridSize);
+              if (sz === 20 || sz === 24 || sz === 28) {
+                state.gridSize = sz;
+                state.cells = data.cells;
+                state.showCoords = data.showCoords !== false;
+                return;
+              }
+            }
+          }
+        } catch (err) {
+          // 破損データ時は初期マップで復旧
+        }
+
+        state.gridSize = 24;
+        state.showCoords = true;
+        state.cells = buildInitialCells(state.gridSize);
+      }
+
+      /* カラーパレット初期化 */
+      function initColorPalette() {
+        el.colorPalette.innerHTML = '';
+        el.modalColor.innerHTML = '';
+        el.bulkEditColor.innerHTML =
+          '<option value="__keep__">変更しない</option>' +
+          '<option value="white">クリア（白/標準）</option>';
+
+        PALETTE_16.forEach(function (c) {
+          var sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'color-swatch' + (c.id === state.selectedColor ? ' active' : '');
+          sw.style.backgroundColor = c.hex;
+          sw.title = c.name;
+          sw.dataset.colorId = c.id;
+          sw.addEventListener('click', function () {
+            state.selectedColor = c.id;
+            el.selectedColorName.textContent = '選択: ' + c.name;
+            var all = el.colorPalette.querySelectorAll('.color-swatch');
+            for (var i = 0; i < all.length; i++) {
+              all[i].classList.toggle('active', all[i].dataset.colorId === c.id);
+            }
+            activateTool('paint');
+          });
+          el.colorPalette.appendChild(sw);
+
+          var opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = c.name;
+          el.modalColor.appendChild(opt);
+
+          if (c.id !== 'white') {
+            var bOpt = document.createElement('option');
+            bOpt.value = c.id;
+            bOpt.textContent = c.name;
+            el.bulkEditColor.appendChild(bOpt);
+          }
+        });
+      }
+
+      function getMultiKeys() {
+        return Object.keys(state.multiSelectKeys);
+      }
+
+      function updateMultiSelectBar() {
+        var count = getMultiKeys().length;
+        var inMulti = state.currentTool === 'multi';
+        el.multiSelectCount.textContent = String(count);
+
+        if (count > 0 || inMulti) {
+          el.multiSelectBar.classList.remove('hidden');
+          el.btnMultiEdit.disabled = count === 0;
+        } else {
+          el.multiSelectBar.classList.add('hidden');
+        }
+      }
+
+      function clearMultiSelection() {
+        state.multiSelectKeys = {};
+        updateMultiSelectBar();
+        renderBoard();
+      }
+
+      function activateTool(toolName) {
+        state.currentTool = toolName;
+        var btns = document.querySelectorAll('.tool-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('active', btns[i].dataset.tool === toolName);
+        }
+        updateMultiSelectBar();
+      }
+
+      function applyModeUI() {
+        el.gridSizeSelect.value = String(state.gridSize);
+        el.coordToggleDot.className = state.showCoords ? 'dot' : 'dot off';
+        updateMultiSelectBar();
+      }
+
+      function updateCounters() {
+        var city = 0, turret = 0, flag = 0, leader = 0;
+        var keys = Object.keys(state.cells);
+        for (var i = 0; i < keys.length; i++) {
+          var t = state.cells[keys[i]].type;
+          if (t === 'city') city++;
+          else if (t === 'turret') turret++;
+          else if (t === 'flag') flag++;
+          else if (t === 'leader') leader++;
+        }
+        el.countCity.textContent = String(city);
+        el.countTurret.textContent = String(turret);
+        el.countFlag.textContent = String(flag);
+        el.countLeader.textContent = String(leader);
+      }
+
+      /* 盤面描画 */
+      function renderBoard() {
+        var size = state.gridSize;
+        el.flatBoard.style.gridTemplateColumns = 'repeat(' + size + ', 68px)';
+        el.flatBoard.style.gridTemplateRows = 'repeat(' + size + ', 68px)';
+
+        var frag = document.createDocumentFragment();
+
+        for (var r = 0; r < size; r++) {
+          for (var c = 0; c < size; c++) {
+            var key = r + ',' + c;
+            var cell = getCell(key);
+
+            var tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.dataset.r = String(r);
+            tile.dataset.c = String(c);
+
+            if (cell.type === 'castle') tile.classList.add('is-castle');
+            else if (cell.type === 'turret') tile.classList.add('is-turret');
+            else if (cell.type === 'mountain') tile.classList.add('is-mountain');
+
+            if (cell.redZone) tile.classList.add('is-redzone');
+            if (state.selectedKey === key) tile.classList.add('selected-tile');
+            if (state.multiSelectKeys[key]) tile.classList.add('multi-selected-tile');
+
+            if (cell.color && cell.color !== 'white' && COLOR_MAP[cell.color]) {
+              tile.style.backgroundColor = COLOR_MAP[cell.color];
+            }
+
+            if (cell.memo || cell.name) {
+              tile.title = (cell.name ? cell.name + ' ' : '') + (cell.memo || '');
+            }
+
+            var inner = document.createElement('div');
+            inner.className = 'tile-inner';
+
+            var top = document.createElement('div');
+            top.className = 'tile-top';
+            if (cell.marker) {
+              var mEl = document.createElement('span');
+              mEl.className = 'tile-marker';
+              mEl.textContent = cell.marker;
+              top.appendChild(mEl);
+            }
+            if (state.showCoords && cell.coord) {
+              var cEl = document.createElement('span');
+              cEl.className = 'tile-coord';
+              cEl.textContent = cell.coord;
+              top.appendChild(cEl);
+            }
+
+            var center = document.createElement('div');
+            center.className = 'tile-center';
+            if (TYPE_ICONS[cell.type]) {
+              center.innerHTML = TYPE_ICONS[cell.type];
+            }
+
+            var bottom = document.createElement('div');
+            bottom.className = 'tile-bottom';
+            if (cell.name) {
+              var nEl = document.createElement('span');
+              nEl.className = 'tile-name';
+              nEl.textContent = cell.name;
+              bottom.appendChild(nEl);
+            }
+
+            inner.appendChild(top);
+            inner.appendChild(center);
+            inner.appendChild(bottom);
+            tile.appendChild(inner);
+            frag.appendChild(tile);
+          }
+        }
+
+        el.flatBoard.innerHTML = '';
+        el.flatBoard.appendChild(frag);
+        updateCounters();
+      }
+
+      /* カメラ（パン＆ズーム） */
+      function applyCameraTransform() {
+        el.mapCamera.style.transform =
+          'translate(' + cam.x + 'px, ' + cam.y + 'px) scale(' + cam.scale + ')';
+        el.zoomLabel.textContent = Math.round(cam.scale * 100) + '%';
+      }
+
+      function centerCamera(useDefaultScale) {
+        if (useDefaultScale) {
+          cam.scale = window.innerWidth <= 640 ? 0.35 : 0.55;
+        }
+        var vw = el.mapViewport.clientWidth || window.innerWidth;
+        var vh = el.mapViewport.clientHeight || 520;
+        var cw = el.mapCamera.offsetWidth || 2200;
+        var ch = el.mapCamera.offsetHeight || 2200;
+        cam.x = (vw - cw * cam.scale) / 2;
+        cam.y = (vh - ch * cam.scale) / 2;
+        applyCameraTransform();
+      }
+
+      function zoomAtCenter(factor) {
+        var next = Math.min(2.0, Math.max(0.2, cam.scale * factor));
+        var vw = el.mapViewport.clientWidth || window.innerWidth;
+        var vh = el.mapViewport.clientHeight || 520;
+        var cx = vw / 2;
+        var cy = vh / 2;
+        var ratio = next / cam.scale;
+        cam.x = cx - (cx - cam.x) * ratio;
+        cam.y = cy - (cy - cam.y) * ratio;
+        cam.scale = next;
+        applyCameraTransform();
+      }
+
+      /* 単一マス編集モーダル */
+      function openCellModal(r, c) {
+        var key = r + ',' + c;
+        var cell = getCell(key);
+        state.selectedKey = key;
+
+        el.modalTitle.textContent = 'マス編集' + (cell.coord ? ' (' + cell.coord + ')' : '');
+        el.modalSub.textContent = 'グリッド位置: 行 ' + (r + 1) + ' / 列 ' + (c + 1);
+
+        el.modalType.value = cell.type || 'empty';
+        el.modalColor.value = cell.color || 'white';
+        el.modalCoord.value = cell.coord || '';
+        el.modalRedzone.checked = !!cell.redZone;
+        el.modalMarker.value = cell.marker || '';
+        el.modalName.value = cell.name || '';
+        el.modalMemo.value = cell.memo || '';
+
+        renderBoard();
+        el.cellModal.classList.add('open');
+      }
+
+      function closeCellModal() {
+        el.cellModal.classList.remove('open');
+        state.selectedKey = null;
+        renderBoard();
+      }
+
+      /* 複数マス一括編集モーダル */
+      function openBulkEditModal() {
+        var keys = getMultiKeys();
+        if (keys.length === 0) return;
+
+        el.bulkEditSub.textContent = keys.length + ' マスを選択中';
+
+        el.bulkEditType.value = '__keep__';
+        el.bulkEditRedzone.value = '__keep__';
+        el.bulkEditColor.value = '__keep__';
+        el.bulkEditMarker.value = '__keep__';
+        el.bulkEditName.value = '';
+        el.bulkEditName.disabled = false;
+        el.bulkEditNameClear.checked = false;
+        el.bulkEditMemo.value = '';
+        el.bulkEditMemo.disabled = false;
+        el.bulkEditMemoClear.checked = false;
+
+        el.bulkEditModal.classList.add('open');
+      }
+
+      function closeBulkEditModal() {
+        el.bulkEditModal.classList.remove('open');
+      }
+
+      /* マスクリック処理 */
+      function handleTileClick(r, c) {
+        var key = r + ',' + c;
+        var cell = getCell(key);
+
+        var tool = state.currentTool;
+        if (tool === 'multi') {
+          if (state.multiSelectKeys[key]) delete state.multiSelectKeys[key];
+          else state.multiSelectKeys[key] = true;
+          updateMultiSelectBar();
+          renderBoard();
+          return;
+        }
+        if (tool === 'select') {
+          openCellModal(r, c);
+          return;
+        }
+        if (tool === 'paint') {
+          setCell(key, { color: state.selectedColor });
+        } else if (tool === 'redzone') {
+          setCell(key, { redZone: !cell.redZone });
+        } else if (tool === 'erase') {
+          setCell(key, { type: 'empty', color: 'white', redZone: false, marker: '', name: '', memo: '' });
+        } else {
+          setCell(key, { type: tool });
+        }
+
+        saveState();
+        renderBoard();
+      }
+
+      /* 共有URL生成・コピー */
+      function buildShareUrl() {
+        var payload = {
+          gridSize: state.gridSize,
+          showCoords: state.showCoords,
+          cells: state.cells
+        };
+        var json = JSON.stringify(payload);
+        var b64 = btoa(unescape(encodeURIComponent(json)));
+        var base = window.location.href.split('#')[0];
+        return base + '#data=' + encodeURIComponent(b64);
+      }
+
+      function handleShare() {
+        try {
+          var url = buildShareUrl();
+          el.shareUrlTextarea.value = url;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+              showToast('共有URLをコピーしました');
+            }).catch(function () {
+              el.shareModal.classList.add('open');
+            });
+          } else {
+            el.shareModal.classList.add('open');
+          }
+        } catch (err) {
+          showToast('共有URLの生成に失敗しました');
+        }
+      }
+
+      /* 日付文字列 YYYYMMDD */
+      function getDateStamp() {
+        var d = new Date();
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + m + day;
+      }
+
+      /* 汎用ダウンロード処理 */
+      function downloadFile(filename, content, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      var TYPE_LABELS = {
+        empty: '空き地',
+        city: '都市',
+        leader: '箱主',
+        turret: '砲台',
+        castle: '王城',
+        flag: '旗',
+        mountain: '山岳'
+      };
+
+      function isCellActive(cell) {
+        return (
+          (cell.type && cell.type !== 'empty') ||
+          (cell.color && cell.color !== 'white') ||
+          !!cell.redZone ||
+          !!cell.marker ||
+          !!cell.name ||
+          !!cell.memo
+        );
+      }
+
+      /* JSONバックアップ保存 */
+      function exportJson() {
+        try {
+          var payload = {
+            version: 1,
+            storageKey: STORAGE_KEY,
+            gridSize: state.gridSize,
+            showCoords: state.showCoords,
+            cells: state.cells
+          };
+          var jsonStr = JSON.stringify(payload, null, 2);
+          downloadFile('sunfire-map-' + getDateStamp() + '.json', jsonStr, 'application/json;charset=utf-8');
+          showToast('JSONファイルを保存しました');
+        } catch (err) {
+          showToast('JSON保存に失敗しました');
+        }
+      }
+
+      /* JSONバックアップ読込 */
+      function importJsonFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var parsed = JSON.parse(String(ev.target.result || ''));
+            if (!parsed || !parsed.gridSize || !parsed.cells || typeof parsed.cells !== 'object') {
+              throw new Error('Invalid format');
+            }
+            var sz = Number(parsed.gridSize);
+            if (sz !== 20 && sz !== 24 && sz !== 28) {
+              sz = 24;
+            }
+            state.gridSize = sz;
+            state.cells = parsed.cells;
+            state.showCoords = parsed.showCoords !== false;
+            state.multiSelectKeys = {};
+            state.selectedKey = null;
+            saveState();
+            applyModeUI();
+            renderBoard();
+            centerCamera(true);
+            el.exportModal.classList.remove('open');
+            showToast('JSONからマップを復元しました');
+          } catch (err) {
+            showToast('JSONファイルの形式が正しくありません');
+          }
+        };
+        reader.onerror = function () {
+          showToast('ファイルの読み込みに失敗しました');
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      /* CSV出力（Excel用・BOM付きUTF-8） */
+      function escapeCsv(val) {
+        var s = String(val === undefined || val === null ? '' : val);
+        if (s.indexOf('"') !== -1 || s.indexOf(',') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function exportCsv() {
+        try {
+          var lines = ['行,列,座標X,座標Y,種類,プレイヤー名,マーカー,メモ,レッドゾーン,色コード'];
+          for (var r = 0; r < state.gridSize; r++) {
+            for (var c = 0; c < state.gridSize; c++) {
+              var cell = getCell(r + ',' + c);
+              if (!isCellActive(cell)) continue;
+              var parts = (cell.coord || '').split(',');
+              var cx = parts[0] ? parts[0].trim() : '';
+              var cy = parts[1] ? parts[1].trim() : '';
+              var hex = COLOR_MAP[cell.color] || '#ffffff';
+              lines.push([
+                r + 1,
+                c + 1,
+                cx,
+                cy,
+                TYPE_LABELS[cell.type] || cell.type,
+                cell.name || '',
+                cell.marker || '',
+                cell.memo || '',
+                cell.redZone ? 'ON' : '',
+                hex
+              ].map(escapeCsv).join(','));
+            }
+          }
+          var csvContent = '\uFEFF' + lines.join('\r\n');
+          downloadFile('sunfire-map-' + getDateStamp() + '.csv', csvContent, 'text/csv;charset=utf-8');
+          showToast('CSVファイルを出力しました');
+        } catch (err) {
+          showToast('CSV出力に失敗しました');
+        }
+      }
+
+      /* テキスト一覧生成（Discord / ゲーム内チャット用） */
+      function buildTextList() {
+        var lines = ['【太陽城の配置一覧】(' + state.gridSize + '×' + state.gridSize + ')'];
+        var count = 0;
+        for (var r = 0; r < state.gridSize; r++) {
+          for (var c = 0; c < state.gridSize; c++) {
+            var cell = getCell(r + ',' + c);
+            if (!cell.name && !cell.memo && !cell.marker && (cell.type === 'empty' || !cell.type)) continue;
+            var label = TYPE_LABELS[cell.type] || cell.type;
+            var parts = [];
+            if (cell.coord) parts.push('(' + cell.coord + ')');
+            parts.push('[' + label + ']');
+            if (cell.marker) parts.push(cell.marker);
+            if (cell.name) parts.push(cell.name);
+            if (cell.memo) parts.push('- ' + cell.memo);
+            lines.push(parts.join(' '));
+            count++;
+          }
+        }
+        if (count === 0) {
+          lines.push('（入力されたマスはありません）');
+        }
+        return lines.join('\n');
+      }
+
+      /* マップ全体をPNG / JPG画像として書き出し（外部ライブラリ不要） */
+      function exportMapImage(format) {
+        try {
+          var size = state.gridSize;
+          var tileSize = 68;
+          var gap = 2;
+          var pad = 10;
+          var boardPx = size * tileSize + (size - 1) * gap + pad * 2;
+          var diag = Math.ceil(boardPx * Math.SQRT2);
+          var headerH = 74;
+          var margin = 40;
+          var canvasW = diag + margin * 2;
+          var canvasH = diag + headerH + margin * 2;
+
+          var canvas = document.createElement('canvas');
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Canvas not supported');
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillRect(0, 0, canvasW, canvasH);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('#3034太陽城の配置 - Sunfire Castle Planner', canvasW / 2, 34);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
+          var now = new Date();
+          var ts = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + String(now.getDate()).padStart(2, '0');
+          ctx.fillText(size + '×' + size + ' マス  |  出力日: ' + ts, canvasW / 2, 62);
+
+          ctx.save();
+          ctx.translate(canvasW / 2, headerH + margin + diag / 2);
+          ctx.rotate(Math.PI / 4);
+          ctx.translate(-boardPx / 2, -boardPx / 2);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 4;
+          ctx.fillRect(0, 0, boardPx, boardPx);
+          ctx.strokeRect(0, 0, boardPx, boardPx);
+
+          for (var r = 0; r < size; r++) {
+            for (var c = 0; c < size; c++) {
+              var cell = getCell(r + ',' + c);
+              var x = pad + c * (tileSize + gap);
+              var y = pad + r * (tileSize + gap);
+
+              var bg = '#ffffff';
+              if (cell.color && cell.color !== 'white' && COLOR_MAP[cell.color]) {
+                bg = COLOR_MAP[cell.color];
+              } else if (cell.type === 'castle') {
+                bg = '#fef3c7';
+              } else if (cell.type === 'turret') {
+                bg = '#e0f2fe';
+              } else if (cell.type === 'mountain') {
+                bg = '#94a3b8';
+              }
+
+              ctx.fillStyle = bg;
+              ctx.fillRect(x, y, tileSize, tileSize);
+
+              ctx.strokeStyle = cell.redZone ? '#dc2626' : '#cbd5e1';
+              ctx.lineWidth = cell.redZone ? 2.5 : 1;
+              ctx.strokeRect(x, y, tileSize, tileSize);
+
+              ctx.save();
+              ctx.translate(x + tileSize / 2, y + tileSize / 2);
+              ctx.rotate(-Math.PI / 4);
+
+              var topText = '';
+              if (cell.marker) topText += cell.marker + ' ';
+              if (state.showCoords && cell.coord) topText += cell.coord;
+              if (topText) {
+                ctx.fillStyle = '#334155';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(topText.trim(), 0, -18);
+              }
+
+              if (cell.type === 'turret') {
+                ctx.fillStyle = '#0f172a';
+                ctx.save();
+                ctx.translate(0, -1);
+                ctx.rotate(-0.48);
+                ctx.fillRect(-9, -4, 18, 6);
+                ctx.restore();
+                ctx.fillRect(-6, 2, 12, 7);
+              } else if (cell.type === 'castle') {
+                ctx.font = '20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🏰', 0, 1);
+              } else if (cell.type === 'city') {
+                ctx.font = '18px sans-serif';
+                ctx.fillText('🏠', 0, 1);
+              } else if (cell.type === 'leader') {
+                ctx.font = '18px sans-serif';
+                ctx.fillText('👑', 0, 1);
+              } else if (cell.type === 'flag') {
+                ctx.font = '18px sans-serif';
+                ctx.fillText('🚩', 0, 1);
+              } else if (cell.type === 'mountain') {
+                ctx.font = '18px sans-serif';
+                ctx.fillText('⛰️', 0, 1);
+              }
+
+              if (cell.name) {
+                ctx.font = 'bold 9.5px sans-serif';
+                var label = cell.name.length > 7 ? cell.name.slice(0, 7) + '…' : cell.name;
+                var tw = Math.min(54, ctx.measureText(label).width + 8);
+                ctx.fillStyle = 'rgba(255,255,255,0.92)';
+                ctx.fillRect(-tw / 2, 11, tw, 13);
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, 0, 17.5);
+              }
+
+              ctx.restore();
+            }
+          }
+
+          ctx.restore();
+
+          var isJpg = format === 'jpg';
+          var mime = isJpg ? 'image/jpeg' : 'image/png';
+          var ext = isJpg ? 'jpg' : 'png';
+          var dataUrl = canvas.toDataURL(mime, isJpg ? 0.92 : undefined);
+
+          var a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = 'sunfire-map-' + getDateStamp() + '.' + ext;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast(ext.toUpperCase() + '画像を保存しました');
+        } catch (err) {
+          showToast('画像の書き出しに失敗しました');
+        }
+      }
+
+      /* イベント登録 */
+      function bindEvents() {
+        el.flatBoard.addEventListener('click', function (e) {
+          if (cam.moved) return;
+          var tile = e.target.closest('.tile');
+          if (!tile) return;
+          var r = parseInt(tile.dataset.r, 10);
+          var c = parseInt(tile.dataset.c, 10);
+          if (!isNaN(r) && !isNaN(c)) {
+            handleTileClick(r, c);
+          }
+        });
+
+        el.mapViewport.addEventListener('pointerdown', function (e) {
+          if (e.target.closest('.zoom-controls, .user-multi-toggle, .bottom-left-float, .multi-select-bar')) return;
+          cam.isDragging = true;
+          cam.moved = false;
+          cam.startX = e.clientX;
+          cam.startY = e.clientY;
+          cam.originX = cam.x;
+          cam.originY = cam.y;
+          el.mapViewport.classList.add('is-dragging');
+        });
+
+        window.addEventListener('pointermove', function (e) {
+          if (!cam.isDragging) return;
+          var dx = e.clientX - cam.startX;
+          var dy = e.clientY - cam.startY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            cam.moved = true;
+          }
+          cam.x = cam.originX + dx;
+          cam.y = cam.originY + dy;
+          applyCameraTransform();
+        });
+
+        window.addEventListener('pointerup', function () {
+          if (!cam.isDragging) return;
+          cam.isDragging = false;
+          el.mapViewport.classList.remove('is-dragging');
+          setTimeout(function () { cam.moved = false; }, 0);
+        });
+
+        el.mapViewport.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          var factor = e.deltaY < 0 ? 1.12 : 0.89;
+          zoomAtCenter(factor);
+        }, { passive: false });
+
+        el.btnZoomIn.addEventListener('click', function () { zoomAtCenter(1.2); });
+        el.btnZoomOut.addEventListener('click', function () { zoomAtCenter(0.83); });
+        el.btnZoomReset.addEventListener('click', function () { centerCamera(true); });
+
+        var toolBtns = document.querySelectorAll('.tool-btn');
+        for (var i = 0; i < toolBtns.length; i++) {
+          toolBtns[i].addEventListener('click', function () {
+            activateTool(this.dataset.tool);
+          });
+        }
+
+        el.btnToggleCoords.addEventListener('click', function () {
+          state.showCoords = !state.showCoords;
+          saveState();
+          applyModeUI();
+          renderBoard();
+        });
+
+        el.gridSizeSelect.addEventListener('change', function () {
+          var newSize = parseInt(this.value, 10);
+          if (newSize !== 20 && newSize !== 24 && newSize !== 28) return;
+          state.gridSize = newSize;
+          state.multiSelectKeys = {};
+          state.cells = buildInitialCells(newSize);
+          saveState();
+          applyModeUI();
+          renderBoard();
+          centerCamera(true);
+          showToast('マップサイズを ' + newSize + '×' + newSize + ' に変更しました');
+        });
+
+        el.btnMultiEdit.addEventListener('click', openBulkEditModal);
+        el.btnMultiClear.addEventListener('click', function () {
+          clearMultiSelection();
+          showToast('選択を解除しました');
+        });
+
+        document.getElementById('modal-close').addEventListener('click', closeCellModal);
+        document.getElementById('modal-clear-user').addEventListener('click', function () {
+          if (!state.selectedKey) return;
+          setCell(state.selectedKey, { name: '', marker: '', memo: '' });
+          saveState();
+          closeCellModal();
+          showToast('名前・マーカー・メモを消去しました');
+        });
+        document.getElementById('modal-save').addEventListener('click', function () {
+          if (!state.selectedKey) return;
+          var patch = {
+            type: el.modalType.value,
+            color: el.modalColor.value,
+            coord: el.modalCoord.value.trim(),
+            redZone: el.modalRedzone.checked,
+            marker: el.modalMarker.value,
+            name: el.modalName.value.trim(),
+            memo: el.modalMemo.value.trim()
+          };
+          setCell(state.selectedKey, patch);
+          saveState();
+          closeCellModal();
+          showToast('保存しました');
+        });
+
+        document.getElementById('bulk-edit-close').addEventListener('click', closeBulkEditModal);
+        document.getElementById('bulk-edit-cancel').addEventListener('click', closeBulkEditModal);
+        el.bulkEditNameClear.addEventListener('change', function () {
+          el.bulkEditName.disabled = this.checked;
+          if (this.checked) el.bulkEditName.value = '';
+        });
+        el.bulkEditMemoClear.addEventListener('change', function () {
+          el.bulkEditMemo.disabled = this.checked;
+          if (this.checked) el.bulkEditMemo.value = '';
+        });
+        document.getElementById('bulk-edit-apply').addEventListener('click', function () {
+          var keys = getMultiKeys();
+          if (keys.length === 0) {
+            closeBulkEditModal();
+            return;
+          }
+          var patch = {};
+          if (el.bulkEditType.value !== '__keep__') patch.type = el.bulkEditType.value;
+          if (el.bulkEditRedzone.value === 'on') patch.redZone = true;
+          else if (el.bulkEditRedzone.value === 'off') patch.redZone = false;
+          if (el.bulkEditColor.value !== '__keep__') patch.color = el.bulkEditColor.value;
+          if (el.bulkEditMarker.value !== '__keep__') patch.marker = el.bulkEditMarker.value;
+          if (el.bulkEditNameClear.checked) patch.name = '';
+          else if (el.bulkEditName.value.trim() !== '') patch.name = el.bulkEditName.value.trim();
+          if (el.bulkEditMemoClear.checked) patch.memo = '';
+          else if (el.bulkEditMemo.value.trim() !== '') patch.memo = el.bulkEditMemo.value.trim();
+
+          keys.forEach(function (k) { setCell(k, patch); });
+          saveState();
+          closeBulkEditModal();
+          clearMultiSelection();
+          showToast(keys.length + ' マスを一括更新しました');
+        });
+
+        el.btnOpenBulkCoord.addEventListener('click', function () {
+          el.bulkCoordModal.classList.add('open');
+        });
+        document.getElementById('bulk-coord-close').addEventListener('click', function () {
+          el.bulkCoordModal.classList.remove('open');
+        });
+        document.getElementById('bulk-coord-cancel').addEventListener('click', function () {
+          el.bulkCoordModal.classList.remove('open');
+        });
+        document.getElementById('bulk-coord-apply').addEventListener('click', function () {
+          var bx = parseInt(el.bulkBaseX.value, 10);
+          var by = parseInt(el.bulkBaseY.value, 10);
+          var st = parseInt(el.bulkStep.value, 10);
+          if (isNaN(bx)) bx = 600;
+          if (isNaN(by)) by = 600;
+          if (isNaN(st)) st = 2;
+
+          for (var r = 0; r < state.gridSize; r++) {
+            for (var c = 0; c < state.gridSize; c++) {
+              setCell(r + ',' + c, { coord: calcCadCoord(r, c, state.gridSize, bx, by, st) });
+            }
+          }
+          saveState();
+          renderBoard();
+          el.bulkCoordModal.classList.remove('open');
+          showToast('全マスの座標を再計算しました');
+        });
+
+        el.btnShare.addEventListener('click', handleShare);
+        document.getElementById('share-close').addEventListener('click', function () {
+          el.shareModal.classList.remove('open');
+        });
+        document.getElementById('share-ok').addEventListener('click', function () {
+          el.shareModal.classList.remove('open');
+        });
+        document.getElementById('share-select-all').addEventListener('click', function () {
+          el.shareUrlTextarea.focus();
+          el.shareUrlTextarea.select();
+          try {
+            document.execCommand('copy');
+            showToast('共有URLをコピーしました');
+          } catch (err) {
+            showToast('手動でコピーしてください');
+          }
+        });
+
+        el.btnSaveBrowser.addEventListener('click', function () {
+          saveState();
+          showToast('ブラウザに保存しました（閉じても保持されます）');
+        });
+
+        el.btnOpenExport.addEventListener('click', function () {
+          el.exportModal.classList.add('open');
+        });
+        document.getElementById('export-close').addEventListener('click', function () {
+          el.exportModal.classList.remove('open');
+        });
+        document.getElementById('export-ok').addEventListener('click', function () {
+          el.exportModal.classList.remove('open');
+        });
+
+        el.btnExportPng.addEventListener('click', function () {
+          exportMapImage('png');
+        });
+        el.btnExportJpg.addEventListener('click', function () {
+          exportMapImage('jpg');
+        });
+
+        el.btnExportJson.addEventListener('click', exportJson);
+
+        el.btnImportJsonTrigger.addEventListener('click', function () {
+          el.inputImportJson.value = '';
+          el.inputImportJson.click();
+        });
+        el.inputImportJson.addEventListener('change', function () {
+          if (this.files && this.files[0]) {
+            importJsonFile(this.files[0]);
+          }
+        });
+
+        el.btnExportCsv.addEventListener('click', exportCsv);
+
+        el.btnExportText.addEventListener('click', function () {
+          el.textExportTextarea.value = buildTextList();
+          el.exportModal.classList.remove('open');
+          el.textExportModal.classList.add('open');
+        });
+
+        document.getElementById('text-export-close').addEventListener('click', function () {
+          el.textExportModal.classList.remove('open');
+        });
+        document.getElementById('text-export-ok').addEventListener('click', function () {
+          el.textExportModal.classList.remove('open');
+        });
+        document.getElementById('text-export-copy').addEventListener('click', function () {
+          el.textExportTextarea.focus();
+          el.textExportTextarea.select();
+          try {
+            document.execCommand('copy');
+            showToast('テキスト一覧をコピーしました');
+          } catch (err) {
+            showToast('手動でコピーしてください');
+          }
+        });
+
+        el.btnClear.addEventListener('click', function () {
+          el.clearModal.classList.add('open');
+        });
+        document.getElementById('clear-cancel').addEventListener('click', function () {
+          el.clearModal.classList.remove('open');
+        });
+        document.getElementById('clear-confirm').addEventListener('click', function () {
+          state.cells = buildInitialCells(state.gridSize);
+          state.multiSelectKeys = {};
+          state.selectedKey = null;
+          saveState();
+          updateMultiSelectBar();
+          renderBoard();
+          centerCamera(true);
+          el.clearModal.classList.remove('open');
+          showToast('初期状態にリセットしました');
+        });
+
+        window.addEventListener('resize', function () {
+          applyCameraTransform();
+        });
+      }
+
+      /* 初期化 */
+      function setupPasscodeGate() {
+        var overlay = document.getElementById('passcode-overlay');
+        var input = document.getElementById('passcode-input');
+        var errEl = document.getElementById('passcode-error');
+        var btn = document.getElementById('passcode-submit');
+        if (!overlay || !input || !btn) return;
+
+        var unlocked = false;
+        try {
+          unlocked = localStorage.getItem(PASSCODE_KEY) === '1';
+        } catch (err) {
+          unlocked = false;
+        }
+
+        if (unlocked) {
+          overlay.classList.add('hidden');
+          return;
+        }
+
+        overlay.classList.remove('hidden');
+
+        function tryUnlock() {
+          if (input.value.trim() === PASSCODE) {
+            try {
+              localStorage.setItem(PASSCODE_KEY, '1');
+            } catch (err) {
+              // 保存不可環境でもそのまま解除
+            }
+            overlay.classList.add('hidden');
+            errEl.textContent = '';
+          } else {
+            errEl.textContent = '合言葉が違います';
+            input.value = '';
+            input.focus();
+          }
+        }
+
+        btn.addEventListener('click', tryUnlock);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            tryUnlock();
+          }
+        });
+      }
+
+      function init() {
+        setupPasscodeGate();
+        cacheElements();
+        loadState();
+        initColorPalette();
+        applyModeUI();
+        renderBoard();
+        bindEvents();
+        requestAnimationFrame(function () {
+          centerCamera(true);
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
