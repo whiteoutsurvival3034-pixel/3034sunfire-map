@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>太陽城の配置 - Sunfire Castle Planner</title>
+  <title>3034鯖 太陽城の配置 - Sunfire Castle Planner</title>
   <style>
     /* 基本リセット＆変数 */
     *, *::before, *::after {
@@ -271,13 +271,18 @@
     }
 
     .tile.selected-tile {
-      box-shadow: 0 0 0 3px #0f172a;
+      box-shadow: 0 0 0 3.5px #ec4899, 0 0 12px rgba(236, 72, 153, 0.55), inset 0 0 0 999px rgba(236, 72, 153, 0.14);
       z-index: 20;
     }
 
     .tile.multi-selected-tile {
       box-shadow: 0 0 0 3px #2563eb, inset 0 0 0 999px rgba(59, 130, 246, 0.24);
       z-index: 25;
+    }
+
+    .tile.multi-preview-tile {
+      box-shadow: 0 0 0 3px #3b82f6, inset 0 0 0 999px rgba(59, 130, 246, 0.16);
+      z-index: 24;
     }
 
     .tile.is-redzone {
@@ -340,10 +345,11 @@
     }
 
     .tile-marker {
-      font-size: 9px;
+      font-size: 13px;
       font-weight: 900;
       color: #b91c1c;
       flex-shrink: 0;
+      line-height: 1;
     }
 
     .tile-center {
@@ -861,18 +867,18 @@
     <div class="header-inner">
       <div class="title-group">
         <div class="title-row">
-          <h1 class="app-title">太陽城の配置 - Sunfire Castle Planner</h1>
+          <h1 class="app-title">3034鯖 太陽城の配置 - Sunfire Castle Planner</h1>
         </div>
         <div class="app-subtitle">
-          全員が自由に編集できます（地形・座標・色・名前・マーカー・メモ）
+          全員が自由に編集できます（地形・座標・色・名前・参加時間・メモ）
         </div>
       </div>
 
       <div class="header-controls">
         <div class="counters">
-          <span class="counter-item">都市 <strong id="count-city">0</strong></span>
+          <span class="counter-item">緊急連絡先 <strong id="count-city">0</strong></span>
           <span class="counter-item">砲台 <strong id="count-turret">0</strong></span>
-          <span class="counter-item">旗 <strong id="count-flag">0</strong></span>
+          <span class="counter-item">指揮官 <strong id="count-flag">0</strong></span>
           <span class="counter-item">箱主 <strong id="count-leader">0</strong></span>
         </div>
 
@@ -935,18 +941,13 @@
           <span class="checkbox-css-icon">✓</span>
           <span>複数選択</span>
         </button>
-        <button data-tool="city" class="tool-btn" type="button">🏠 都市</button>
         <button data-tool="leader" class="tool-btn" type="button">👑 箱主</button>
-        <button data-tool="turret" class="tool-btn" type="button">
-          <span class="turret-css-icon"></span>
-          <span>砲台</span>
-        </button>
-        <button data-tool="castle" class="tool-btn" type="button">🏰 王城</button>
-        <button data-tool="flag" class="tool-btn" type="button">🚩 旗</button>
-        <button data-tool="redzone" class="tool-btn" type="button">🟥 レッドゾーン</button>
-        <button data-tool="mountain" class="tool-btn" type="button">⛰️ 山岳</button>
+        <button data-tool="flag" class="tool-btn" type="button">🚩 指揮官</button>
+        <button data-tool="city" class="tool-btn" type="button">📞 緊急連絡先</button>
         <button data-tool="paint" class="tool-btn" type="button">🎨 カラー塗り</button>
         <button data-tool="erase" class="tool-btn" type="button">🧹 消しゴム</button>
+        <button id="btn-undo" class="tool-btn" type="button" disabled title="1つ前の操作に戻す">↩️ 1つ前に戻る</button>
+        <button id="btn-redo" class="tool-btn" type="button" disabled title="1つ前の操作に進む（やり直し）">↪️ 1つ前に進む</button>
       </div>
 
       <div class="palette-row">
@@ -975,10 +976,10 @@
             <label for="modal-type">マスの種類</label>
             <select id="modal-type">
               <option value="empty">通常マス（空き地）</option>
-              <option value="city">🏠 都市</option>
+              <option value="city">📞 緊急連絡先</option>
               <option value="leader">👑 箱主</option>
               <option value="turret">砲台</option>
-              <option value="flag">🚩 旗</option>
+              <option value="flag">🚩 指揮官</option>
               <option value="castle">🏰 王城（太陽城）</option>
               <option value="mountain">⛰️ 山岳</option>
             </select>
@@ -999,16 +1000,14 @@
       </div>
 
       <div class="field">
-        <label for="modal-marker">マーカー</label>
+        <label for="modal-marker">参加時間</label>
         <select id="modal-marker">
           <option value="">なし</option>
-          <option value="★">★</option>
-          <option value="●">●</option>
-          <option value="▲">▲</option>
-          <option value="■">■</option>
-          <option value="◆">◆</option>
-          <option value="⚔️">⚔️</option>
-          <option value="🚩">🚩</option>
+          <option value="◎">◎（フル参加）</option>
+          <option value="▼">▼（途中離脱）</option>
+          <option value="▲">▲（途中参加）</option>
+          <option value="◆">◆（部分離脱）</option>
+          <option value="■">■（その他）</option>
         </select>
       </div>
 
@@ -1019,7 +1018,7 @@
 
       <div class="field">
         <label for="modal-memo">メモ</label>
-        <textarea id="modal-memo" rows="2" maxlength="100" placeholder="行軍秒数や役割など"></textarea>
+        <textarea id="modal-memo" rows="2" maxlength="100" placeholder=""></textarea>
       </div>
 
       <div class="modal-footer">
@@ -1084,10 +1083,10 @@
             <select id="bulk-edit-type">
               <option value="__keep__">変更しない</option>
               <option value="empty">通常マス（空き地）</option>
-              <option value="city">🏠 都市</option>
+              <option value="city">📞 緊急連絡先</option>
               <option value="leader">👑 箱主</option>
               <option value="turret">砲台</option>
-              <option value="flag">🚩 旗</option>
+              <option value="flag">🚩 指揮官</option>
               <option value="castle">🏰 王城（太陽城）</option>
               <option value="mountain">⛰️ 山岳</option>
             </select>
@@ -1108,17 +1107,15 @@
       </div>
 
       <div class="field">
-        <label for="bulk-edit-marker">マーカー</label>
+        <label for="bulk-edit-marker">参加時間</label>
         <select id="bulk-edit-marker">
           <option value="__keep__">変更しない</option>
           <option value="">クリア（なし）</option>
-          <option value="★">★</option>
-          <option value="●">●</option>
-          <option value="▲">▲</option>
-          <option value="■">■</option>
-          <option value="◆">◆</option>
-          <option value="⚔️">⚔️</option>
-          <option value="🚩">🚩</option>
+          <option value="◎">◎（フル参加）</option>
+          <option value="▼">▼（途中離脱）</option>
+          <option value="▲">▲（途中参加）</option>
+          <option value="◆">◆（部分離脱）</option>
+          <option value="■">■（その他）</option>
         </select>
       </div>
 
@@ -1280,7 +1277,7 @@
   <div id="passcode-overlay" class="passcode-overlay hidden">
     <div class="passcode-card">
       <div style="font-size:32px;margin-bottom:6px;">🏰</div>
-      <h2 class="modal-title" style="margin-bottom:4px;">太陽城の配置</h2>
+      <h2 class="modal-title" style="margin-bottom:4px;">3034鯖 太陽城の配置</h2>
       <p class="modal-sub" style="margin-bottom:14px;">3034鯖に在籍している方のみの使用とします。</p>
       <div class="field" style="margin-bottom:4px;">
         <input id="passcode-input" type="password" inputmode="numeric" maxlength="12" placeholder="合言葉" style="text-align:center;font-size:18px;letter-spacing:0.2em;font-weight:800;">
@@ -1341,7 +1338,7 @@
 
       var TYPE_ICONS = {
         empty: '',
-        city: '🏠',
+        city: '📞',
         leader: '👑',
         turret: '<span class="turret-css-icon" aria-label="砲台"></span>',
         castle: '🏰',
@@ -1370,6 +1367,29 @@
         originX: 0,
         originY: 0
       };
+
+      var rangeSelect = {
+        active: false,
+        moved: false,
+        startR: -1,
+        startC: -1,
+        endR: -1,
+        endC: -1
+      };
+
+      var pinch = {
+        active: false,
+        startDist: 0,
+        startScale: 1,
+        startX: 0,
+        startY: 0,
+        midX: 0,
+        midY: 0
+      };
+
+      var undoStack = [];
+      var redoStack = [];
+      var MAX_UNDO = 30;
 
       var el = {};
       var toastTimer = null;
@@ -1401,6 +1421,8 @@
         el.btnMultiClear = document.getElementById('btn-multi-clear');
 
         el.adminDock = document.getElementById('admin-dock');
+        el.btnUndo = document.getElementById('btn-undo');
+        el.btnRedo = document.getElementById('btn-redo');
         el.colorPalette = document.getElementById('color-palette');
         el.selectedColorName = document.getElementById('selected-color-name');
 
@@ -1461,6 +1483,95 @@
         }, 2400);
       }
 
+      /* 履歴（1つ前に戻る・進む）ヘルパー */
+      function updateUndoButton() {
+        if (el.btnUndo) {
+          el.btnUndo.disabled = undoStack.length === 0;
+        }
+        if (el.btnRedo) {
+          el.btnRedo.disabled = redoStack.length === 0;
+        }
+      }
+
+      function pushUndoSnapshot() {
+        try {
+          var snap = JSON.stringify({
+            gridSize: state.gridSize,
+            cells: state.cells
+          });
+          undoStack.push(snap);
+          if (undoStack.length > MAX_UNDO) {
+            undoStack.shift();
+          }
+          redoStack = [];
+          updateUndoButton();
+        } catch (err) {
+          // 履歴保存失敗時は無視
+        }
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) {
+          showToast('これ以上戻せません');
+          return;
+        }
+        try {
+          var currentSnap = JSON.stringify({
+            gridSize: state.gridSize,
+            cells: state.cells
+          });
+          var prev = JSON.parse(undoStack.pop());
+          if (prev && prev.cells) {
+            redoStack.push(currentSnap);
+            if (redoStack.length > MAX_UNDO) {
+              redoStack.shift();
+            }
+            state.gridSize = prev.gridSize || state.gridSize;
+            state.cells = prev.cells;
+            state.multiSelectKeys = {};
+            state.selectedKey = null;
+            saveState();
+            applyModeUI();
+            renderBoard();
+            updateUndoButton();
+            showToast('1つ前の状態に戻しました');
+          }
+        } catch (err) {
+          showToast('復元に失敗しました');
+        }
+      }
+
+      function performRedo() {
+        if (redoStack.length === 0) {
+          showToast('これ以上進めません');
+          return;
+        }
+        try {
+          var currentSnap = JSON.stringify({
+            gridSize: state.gridSize,
+            cells: state.cells
+          });
+          var next = JSON.parse(redoStack.pop());
+          if (next && next.cells) {
+            undoStack.push(currentSnap);
+            if (undoStack.length > MAX_UNDO) {
+              undoStack.shift();
+            }
+            state.gridSize = next.gridSize || state.gridSize;
+            state.cells = next.cells;
+            state.multiSelectKeys = {};
+            state.selectedKey = null;
+            saveState();
+            applyModeUI();
+            renderBoard();
+            updateUndoButton();
+            showToast('1つ前の状態に進めました');
+          }
+        } catch (err) {
+          showToast('やり直しに失敗しました');
+        }
+      }
+
       /* セル取得・更新ヘルパー */
       function getCell(key) {
         if (!state.cells[key]) {
@@ -1508,6 +1619,22 @@
         var c1 = Math.floor(size / 2) - 1;
         var c2 = c1 + 1;
 
+        var blockedCoords = {
+          '620,594': true, '620,596': true, '620,598': true, '620,600': true,
+          '622,600': true, '622,598': true, '622,596': true, '622,594': true,
+          '616,584': true, '616,582': true, '616,580': true,
+          '618,580': true, '618,582': true, '618,584': true,
+          '620,580': true, '620,582': true, '620,584': true,
+          '616,618': true, '616,620': true, '616,622': true, '618,622': true,
+          '618,618': true, '618,620': true, '620,618': true,
+          '620,620': true, '620,622': true,
+          '586,614': true, '586,616': true, '586,618': true,
+          '584,614': true, '584,616': true, '584,618': true,
+          '582,614': true, '582,616': true, '582,618': true,
+          '578,592': true, '578,594': true, '578,596': true,
+          '576,592': true, '576,594': true, '576,596': true
+        };
+
         for (var r = 0; r < size; r++) {
           for (var c = 0; c < size; c++) {
             var key = r + ',' + c;
@@ -1521,6 +1648,11 @@
               name: '',
               memo: ''
             };
+
+            if (blockedCoords[coordStr]) {
+              cell.color = 'gray_d';
+              cell.name = '占領不可';
+            }
 
             if (size === 24) {
               if ((r === 11 || r === 12) && (c === 11 || c === 12)) {
@@ -1943,12 +2075,16 @@
           return;
         }
         if (tool === 'paint') {
+          pushUndoSnapshot();
           setCell(key, { color: state.selectedColor });
         } else if (tool === 'redzone') {
+          pushUndoSnapshot();
           setCell(key, { redZone: !cell.redZone });
         } else if (tool === 'erase') {
+          pushUndoSnapshot();
           setCell(key, { type: 'empty', color: 'white', redZone: false, marker: '', name: '', memo: '' });
         } else {
+          pushUndoSnapshot();
           setCell(key, { type: tool });
         }
 
@@ -2013,11 +2149,11 @@
 
       var TYPE_LABELS = {
         empty: '空き地',
-        city: '都市',
+        city: '緊急連絡先',
         leader: '箱主',
         turret: '砲台',
         castle: '王城',
-        flag: '旗',
+        flag: '指揮官',
         mountain: '山岳'
       };
 
@@ -2096,7 +2232,7 @@
 
       function exportCsv() {
         try {
-          var lines = ['行,列,座標X,座標Y,種類,プレイヤー名,マーカー,メモ,レッドゾーン,色コード'];
+          var lines = ['行,列,座標X,座標Y,種類,プレイヤー名,参加時間,メモ,レッドゾーン,色コード'];
           for (var r = 0; r < state.gridSize; r++) {
             for (var c = 0; c < state.gridSize; c++) {
               var cell = getCell(r + ',' + c);
@@ -2129,7 +2265,7 @@
 
       /* テキスト一覧生成（Discord / ゲーム内チャット用） */
       function buildTextList() {
-        var lines = ['【太陽城の配置一覧】(' + state.gridSize + '×' + state.gridSize + ')'];
+        var lines = ['【3034鯖 太陽城の配置一覧】(' + state.gridSize + '×' + state.gridSize + ')'];
         var count = 0;
         for (var r = 0; r < state.gridSize; r++) {
           for (var c = 0; c < state.gridSize; c++) {
@@ -2152,7 +2288,7 @@
         return lines.join('\n');
       }
 
-      /* マップ全体をPNG / JPG画像として書き出し（外部ライブラリ不要） */
+          /* マップ全体をPNG / JPG画像として書き出し（外部ライブラリ不要） */
       function exportMapImage(format) {
         try {
           var size = state.gridSize;
@@ -2161,10 +2297,11 @@
           var pad = 10;
           var boardPx = size * tileSize + (size - 1) * gap + pad * 2;
           var diag = Math.ceil(boardPx * Math.SQRT2);
-          var headerH = 74;
+          var headerH = 128;
+          var footerH = 44;
           var margin = 40;
           var canvasW = diag + margin * 2;
-          var canvasH = diag + headerH + margin * 2;
+          var canvasH = diag + headerH + footerH + margin * 2;
 
           var canvas = document.createElement('canvas');
           canvas.width = canvasW;
@@ -2179,7 +2316,7 @@
           ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('#3034太陽城の配置 - Sunfire Castle Planner', canvasW / 2, 34);
+          ctx.fillText('3034鯖 太陽城の配置 - Sunfire Castle Planner', canvasW / 2, 34);
 
           ctx.fillStyle = '#64748b';
           ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
@@ -2230,11 +2367,24 @@
               if (cell.marker) topText += cell.marker + ' ';
               if (state.showCoords && cell.coord) topText += cell.coord;
               if (topText) {
-                ctx.fillStyle = '#334155';
-                ctx.font = 'bold 9px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(topText.trim(), 0, -18);
+                if (cell.marker && state.showCoords && cell.coord) {
+                  ctx.fillStyle = '#b91c1c';
+                  ctx.font = 'bold 13px sans-serif';
+                  ctx.fillText(cell.marker, -16, -18);
+                  ctx.fillStyle = '#334155';
+                  ctx.font = 'bold 8.5px sans-serif';
+                  ctx.fillText(cell.coord, 8, -18);
+                } else if (cell.marker) {
+                  ctx.fillStyle = '#b91c1c';
+                  ctx.font = 'bold 13px sans-serif';
+                  ctx.fillText(cell.marker, 0, -18);
+                } else {
+                  ctx.fillStyle = '#334155';
+                  ctx.font = 'bold 9px sans-serif';
+                  ctx.fillText(cell.coord, 0, -18);
+                }
               }
 
               if (cell.type === 'turret') {
@@ -2252,7 +2402,7 @@
                 ctx.fillText('🏰', 0, 1);
               } else if (cell.type === 'city') {
                 ctx.font = '18px sans-serif';
-                ctx.fillText('🏠', 0, 1);
+                ctx.fillText('📞', 0, 1);
               } else if (cell.type === 'leader') {
                 ctx.font = '18px sans-serif';
                 ctx.fillText('👑', 0, 1);
@@ -2282,6 +2432,52 @@
 
           ctx.restore();
 
+          /* 凡例（右上のマップにかからない位置に大きめ文字＆枠付きで表示） */
+          var boxW = 760;
+          var boxH = 104;
+          var boxX = canvasW - boxW - 30;
+          var boxY = 140;
+
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+          var lx = boxX + 24;
+          var ly1 = boxY + 36;
+          var ly2 = boxY + 76;
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText('👑 箱主　　🚩 指揮官　　📞 緊急連絡先', lx, ly1);
+
+          var items = [
+            { sym: '◎', label: ' フル参加　' },
+            { sym: '▼', label: ' 途中離脱　' },
+            { sym: '▲', label: ' 途中参加　' },
+            { sym: '◆', label: ' 部分離脱　' },
+            { sym: '■', label: ' その他' }
+          ];
+          var curX = lx;
+          items.forEach(function (it) {
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillText(it.sym, curX, ly2);
+            curX += ctx.measureText(it.sym).width;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(it.label, curX, ly2);
+            curX += ctx.measureText(it.label).width;
+          });
+
+          /* 制作者クレジット（右下に控えめに表示） */
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Hiragino Sans", Meiryo, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('制作者 3034鯖 amazarasi(´ω`っ )3', canvasW - 24, canvasH - 22);
+
           var isJpg = format === 'jpg';
           var mime = isJpg ? 'image/jpeg' : 'image/png';
           var ext = isJpg ? 'jpg' : 'png';
@@ -2301,8 +2497,29 @@
 
       /* イベント登録 */
       function bindEvents() {
+        function clearRangePreview() {
+          var previews = el.flatBoard.querySelectorAll('.multi-preview-tile');
+          for (var i = 0; i < previews.length; i++) {
+            previews[i].classList.remove('multi-preview-tile');
+          }
+        }
+
+        function updateRangePreview(r1, c1, r2, c2) {
+          clearRangePreview();
+          var minR = Math.min(r1, r2);
+          var maxR = Math.max(r1, r2);
+          var minC = Math.min(c1, c2);
+          var maxC = Math.max(c1, c2);
+          for (var r = minR; r <= maxR; r++) {
+            for (var c = minC; c <= maxC; c++) {
+              var t = el.flatBoard.querySelector('.tile[data-r="' + r + '"][data-c="' + c + '"]');
+              if (t) t.classList.add('multi-preview-tile');
+            }
+          }
+        }
+
         el.flatBoard.addEventListener('click', function (e) {
-          if (cam.moved) return;
+          if (cam.moved || rangeSelect.moved) return;
           var tile = e.target.closest('.tile');
           if (!tile) return;
           var r = parseInt(tile.dataset.r, 10);
@@ -2314,6 +2531,25 @@
 
         el.mapViewport.addEventListener('pointerdown', function (e) {
           if (e.target.closest('.zoom-controls, .user-multi-toggle, .bottom-left-float, .multi-select-bar')) return;
+
+          if (state.currentTool === 'multi' || state.currentTool === 'paint') {
+            var tile = e.target.closest('.tile');
+            if (tile) {
+              var r = parseInt(tile.dataset.r, 10);
+              var c = parseInt(tile.dataset.c, 10);
+              if (!isNaN(r) && !isNaN(c)) {
+                rangeSelect.active = true;
+                rangeSelect.moved = false;
+                rangeSelect.startR = r;
+                rangeSelect.startC = c;
+                rangeSelect.endR = r;
+                rangeSelect.endC = c;
+                e.preventDefault();
+                return;
+              }
+            }
+          }
+
           cam.isDragging = true;
           cam.moved = false;
           cam.startX = e.clientX;
@@ -2324,6 +2560,24 @@
         });
 
         window.addEventListener('pointermove', function (e) {
+          if (rangeSelect.active) {
+            var under = document.elementFromPoint(e.clientX, e.clientY);
+            var tile = under ? under.closest('.tile') : null;
+            if (tile) {
+              var r = parseInt(tile.dataset.r, 10);
+              var c = parseInt(tile.dataset.c, 10);
+              if (!isNaN(r) && !isNaN(c)) {
+                if (r !== rangeSelect.startR || c !== rangeSelect.startC) {
+                  rangeSelect.moved = true;
+                }
+                rangeSelect.endR = r;
+                rangeSelect.endC = c;
+                updateRangePreview(rangeSelect.startR, rangeSelect.startC, r, c);
+              }
+            }
+            return;
+          }
+
           if (!cam.isDragging) return;
           var dx = e.clientX - cam.startX;
           var dy = e.clientY - cam.startY;
@@ -2336,6 +2590,46 @@
         });
 
         window.addEventListener('pointerup', function () {
+          if (rangeSelect.active) {
+            var wasMoved = rangeSelect.moved;
+            var r1 = rangeSelect.startR;
+            var c1 = rangeSelect.startC;
+            var r2 = rangeSelect.endR;
+            var c2 = rangeSelect.endC;
+            rangeSelect.active = false;
+            clearRangePreview();
+
+            if (wasMoved) {
+              var minR = Math.min(r1, r2);
+              var maxR = Math.max(r1, r2);
+              var minC = Math.min(c1, c2);
+              var maxC = Math.max(c1, c2);
+
+              if (state.currentTool === 'paint') {
+                pushUndoSnapshot();
+                for (var r = minR; r <= maxR; r++) {
+                  for (var c = minC; c <= maxC; c++) {
+                    setCell(r + ',' + c, { color: state.selectedColor });
+                  }
+                }
+                saveState();
+                renderBoard();
+                showToast('範囲のマスを塗りつぶしました');
+              } else {
+                for (var r = minR; r <= maxR; r++) {
+                  for (var c = minC; c <= maxC; c++) {
+                    state.multiSelectKeys[r + ',' + c] = true;
+                  }
+                }
+                updateMultiSelectBar();
+                renderBoard();
+                showToast('範囲のマスを選択しました');
+              }
+            }
+            setTimeout(function () { rangeSelect.moved = false; }, 0);
+            return;
+          }
+
           if (!cam.isDragging) return;
           cam.isDragging = false;
           el.mapViewport.classList.remove('is-dragging');
@@ -2347,6 +2641,62 @@
           var factor = e.deltaY < 0 ? 1.12 : 0.89;
           zoomAtCenter(factor);
         }, { passive: false });
+
+        function getTouchDist(t1, t2) {
+          var dx = t2.clientX - t1.clientX;
+          var dy = t2.clientY - t1.clientY;
+          return Math.hypot(dx, dy);
+        }
+
+        function getTouchMid(t1, t2) {
+          var rect = el.mapViewport.getBoundingClientRect();
+          return {
+            x: (t1.clientX + t2.clientX) / 2 - rect.left,
+            y: (t1.clientY + t2.clientY) / 2 - rect.top
+          };
+        }
+
+        el.mapViewport.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 2) {
+            cam.isDragging = false;
+            rangeSelect.active = false;
+            clearRangePreview();
+            pinch.active = true;
+            pinch.startDist = getTouchDist(e.touches[0], e.touches[1]);
+            pinch.startScale = cam.scale;
+            pinch.startX = cam.x;
+            pinch.startY = cam.y;
+            var mid = getTouchMid(e.touches[0], e.touches[1]);
+            pinch.midX = mid.x;
+            pinch.midY = mid.y;
+            el.mapViewport.classList.remove('is-dragging');
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        el.mapViewport.addEventListener('touchmove', function (e) {
+          if (pinch.active && e.touches.length === 2) {
+            var dist = getTouchDist(e.touches[0], e.touches[1]);
+            if (pinch.startDist > 0) {
+              var nextScale = Math.min(2.0, Math.max(0.2, pinch.startScale * (dist / pinch.startDist)));
+              var ratio = nextScale / pinch.startScale;
+              var mid = getTouchMid(e.touches[0], e.touches[1]);
+              cam.x = mid.x - (pinch.midX - pinch.startX) * ratio;
+              cam.y = mid.y - (pinch.midY - pinch.startY) * ratio;
+              cam.scale = nextScale;
+              applyCameraTransform();
+            }
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        function endPinch(e) {
+          if (pinch.active && (!e.touches || e.touches.length < 2)) {
+            pinch.active = false;
+          }
+        }
+        el.mapViewport.addEventListener('touchend', endPinch);
+        el.mapViewport.addEventListener('touchcancel', endPinch);
 
         el.btnZoomIn.addEventListener('click', function () { zoomAtCenter(1.2); });
         el.btnZoomOut.addEventListener('click', function () { zoomAtCenter(0.83); });
@@ -2369,6 +2719,7 @@
         el.gridSizeSelect.addEventListener('change', function () {
           var newSize = parseInt(this.value, 10);
           if (newSize !== 20 && newSize !== 24 && newSize !== 28) return;
+          pushUndoSnapshot();
           state.gridSize = newSize;
           state.multiSelectKeys = {};
           state.cells = buildInitialCells(newSize);
@@ -2385,16 +2736,25 @@
           showToast('選択を解除しました');
         });
 
+        if (el.btnUndo) {
+          el.btnUndo.addEventListener('click', performUndo);
+        }
+        if (el.btnRedo) {
+          el.btnRedo.addEventListener('click', performRedo);
+        }
+
         document.getElementById('modal-close').addEventListener('click', closeCellModal);
         document.getElementById('modal-clear-user').addEventListener('click', function () {
           if (!state.selectedKey) return;
+          pushUndoSnapshot();
           setCell(state.selectedKey, { name: '', marker: '', memo: '' });
           saveState();
           closeCellModal();
-          showToast('名前・マーカー・メモを消去しました');
+          showToast('名前・参加時間・メモを消去しました');
         });
         document.getElementById('modal-save').addEventListener('click', function () {
           if (!state.selectedKey) return;
+          pushUndoSnapshot();
           var patch = {
             type: el.modalType.value,
             color: el.modalColor.value,
@@ -2437,6 +2797,7 @@
           if (el.bulkEditMemoClear.checked) patch.memo = '';
           else if (el.bulkEditMemo.value.trim() !== '') patch.memo = el.bulkEditMemo.value.trim();
 
+          pushUndoSnapshot();
           keys.forEach(function (k) { setCell(k, patch); });
           saveState();
           closeBulkEditModal();
@@ -2461,6 +2822,7 @@
           if (isNaN(by)) by = 600;
           if (isNaN(st)) st = 2;
 
+          pushUndoSnapshot();
           for (var r = 0; r < state.gridSize; r++) {
             for (var c = 0; c < state.gridSize; c++) {
               setCell(r + ',' + c, { coord: calcCadCoord(r, c, state.gridSize, bx, by, st) });
@@ -2556,6 +2918,7 @@
           el.clearModal.classList.remove('open');
         });
         document.getElementById('clear-confirm').addEventListener('click', function () {
+          pushUndoSnapshot();
           state.cells = buildInitialCells(state.gridSize);
           state.multiSelectKeys = {};
           state.selectedKey = null;
